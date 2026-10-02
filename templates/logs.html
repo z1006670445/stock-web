@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}📋 日志{% endblock %}
+{% block body %}
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>📋 操作日志</span>
+    <div class="d-flex gap-2">
+      <select class="form-select form-select-sm w-auto" onchange="location.href='/logs?level='+this.value">
+        {% for lv in ['全部','success','error','info','warning'] %}
+          <option value="{{ lv }}" {% if level==lv %}selected{% endif %}>{{ lv }}</option>
+        {% endfor %}
+      </select>
+      <form method="post" action="{{ url_for('logs_clear') }}" onsubmit="return confirm('确定清空日志？')">
+        <button class="btn btn-sm btn-outline-danger">🗑️ 清空</button>
+      </form>
+    </div>
+  </div>
+  <div class="card-body" style="max-height:420px;overflow:auto;font-family:Consolas,monospace;font-size:13px">
+    {% for l in logs %}
+      <div class="{% if l.level=='error' %}text-danger{% elif l.level=='success' %}text-success{% elif l.level=='warning' %}text-warning{% endif %}">
+        <b>[{{ l.ts.strftime('%m-%d %H:%M:%S') }}]</b> {{ l.message }}
+      </div>
+    {% else %}
+      <div class="text-muted">暂无日志</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">🧾 成交历史（最近 100 条）</div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead class="table-light"><tr><th>日期</th><th>账户</th><th>角色</th><th>股票</th><th>类型</th><th>数量</th><th>单价</th><th>合计</th><th>余珍珠</th></tr></thead>
+      <tbody>
+      {% for h in history %}
+        <tr><td>{{ h.trade_date }}</td><td>{{ h.account_code }}</td><td>{{ h.role }}</td><td>{{ h.stock }}</td>
+          <td>{{ h.trade_type }}</td><td>{{ h.shares }}</td><td>{{ '{:.0f}'.format(h.price) }}</td>
+          <td>{{ '{:.0f}'.format(h.total) }}</td><td>{{ '{:.0f}'.format(h.pearls_after) }}</td></tr>
+      {% else %}
+        <tr><td colspan="9" class="text-center text-muted py-3">暂无记录</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

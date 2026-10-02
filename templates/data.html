@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}💾 数据{% endblock %}
+{% block body %}
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card mb-3">
+      <div class="card-header">📂 导入主数据（Excel）</div>
+      <div class="card-body">
+        <form method="post" enctype="multipart/form-data" class="d-flex gap-2">
+          <input type="file" name="file" class="form-control" accept=".xlsx,.xls" required>
+          <button class="btn btn-primary text-nowrap">导入</button>
+        </form>
+        <div class="small text-muted mt-2">
+          读取 sheet「股票总览」（股价）+「总览」（账户持仓）。<b>导入将覆盖现有股票与账户数据</b>，执行前自动创建快照。
+        </div>
+        {% if base_file %}<div class="small mt-2">当前模板文件：<b>{{ base_file }}</b>（导出 Excel 时作为模板，保留其他 sheet）</div>{% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">⬇️ 导出数据</div>
+      <div class="card-body">
+        <a class="btn btn-success" href="{{ url_for('data_export') }}">导出 Excel（总览 + 股票总览）</a>
+        <div class="small text-muted mt-2">导出内容：账户珍珠/持仓 + 各股票每日价格</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>💾 备份 / 快照（自动保留最近 20 份）</span>
+        <form method="post" action="{{ url_for('backup_create') }}" class="d-flex gap-1">
+          <input class="form-control form-control-sm" name="reason" placeholder="备注" value="手动备份">
+          <button class="btn btn-sm btn-outline-primary text-nowrap">创建快照</button>
+        </form>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light"><tr><th>ID</th><th>说明</th><th>时间</th><th>操作</th></tr></thead>
+          <tbody>
+          {% for s in snapshots %}
+            <tr>
+              <td>{{ s.id }}</td><td>{{ s.reason }}</td><td>{{ s.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+              <td>
+                <form method="post" action="{{ url_for('backup_restore') }}" onsubmit="return confirm('确定从此快照恢复？当前数据将被覆盖！')">
+                  <input type="hidden" name="snapshot_id" value="{{ s.id }}">
+                  <button class="btn btn-sm btn-outline-danger">恢复</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-3">暂无快照</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-body small text-muted">
+        快照等价于桌面版的 pickle 备份：在执行交易 / 兑换 / 批量改价 / 全员加珍珠前会自动创建，可一键回滚。
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

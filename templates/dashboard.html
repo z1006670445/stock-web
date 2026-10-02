@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}📊 仪表盘{% endblock %}
+{% block body %}
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="stat-card" style="background:#2196F3"><div class="t">总账户数</div><div class="v">{{ stats.accounts }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card" style="background:#4CAF50"><div class="t">总资产</div><div class="v">{{ '{:.0f}'.format(stats.assets) }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card" style="background:#FF9800"><div class="t">待执行交易</div><div class="v">{{ stats.trades }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card" style="background:#9C27B0"><div class="t">股票数</div><div class="v">{{ stats.stocks }}</div></div></div>
+</div>
+
+<div class="open-box mb-3 d-flex align-items-center flex-wrap gap-2">
+  <span class="lbl me-auto">📌 当前开放: {{ open_display }}</span>
+  <form method="post" action="{{ url_for('open_random') }}">
+    <button class="btn btn-sm text-white" style="background:#FF6B00" onclick="return confirm('确定重新随机开放股票？')">🎲 随机开放股票</button>
+  </form>
+  <form method="post" action="{{ url_for('open_clear') }}">
+    <button class="btn btn-sm btn-outline-secondary" onclick="return confirm('确定清空开放股票？')">🗑️ 清空</button>
+  </form>
+  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('trading') }}">去交易 →</a>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>📊 账户概览</span>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('overview') }}">📸 总览大表（截图用）</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead class="table-light">
+        <tr><th>账户编码</th><th>角色名</th><th>所属岛屿</th><th>珍珠</th><th>持仓市值</th><th>总资产</th></tr>
+      </thead>
+      <tbody>
+      {% for a in accounts %}
+        <tr>
+          <td>{{ a.account_code }}</td>
+          <td>{{ a.username }}</td>
+          <td>{{ a.island }}</td>
+          <td>{{ '{:.0f}'.format(a.pearls) }}</td>
+          <td>{{ '{:.0f}'.format(a.total_value) }}</td>
+          <td><b>{{ '{:.0f}'.format(a.total_assets) }}</b></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-3">暂无数据，请先到「💾 数据」导入主数据表</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

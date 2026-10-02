@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}👤 账户管理{% endblock %}
+{% block body %}
+<div class="row g-3">
+  <!-- 左：列表 -->
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-header">🔍 搜索 / 排序</div>
+      <div class="card-body">
+        <form class="row g-2" method="get">
+          <div class="col-8"><input class="form-control" name="kw" value="{{ kw }}" placeholder="角色名/岛名/账户编码"></div>
+          <div class="col-4">
+            <select class="form-select" name="sort">
+              <option value="0" {% if sort==0 %}selected{% endif %}>按账户编码</option>
+              <option value="1" {% if sort==1 %}selected{% endif %}>按角色名</option>
+              <option value="2" {% if sort==2 %}selected{% endif %}>按岛名</option>
+            </select>
+          </div>
+          <div class="col-12"><button class="btn btn-primary btn-sm w-100">查询</button></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-header">账户列表（{{ accounts|length }}）</div>
+      <div class="list-group list-group-flush" style="max-height:520px;overflow:auto">
+        {% for a in accounts %}
+          <a class="list-group-item list-group-item-action {% if sel==a.account_code %}active{% endif %}"
+             href="{{ url_for('accounts', sel=a.account_code, kw=kw, sort=sort) }}">
+            {{ a.account_code }} | {{ a.username }} | {{ a.island }}
+          </a>
+        {% else %}
+          <div class="list-group-item text-muted">暂无账户</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-header">⚡ 操作</div>
+      <div class="card-body">
+        <div class="row g-2">
+          <div class="col-6"><button class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#addModal">➕ 新增账户</button></div>
+          <div class="col-6"><button class="btn btn-warning w-100" {% if not detail %}disabled{% endif %} data-bs-toggle="modal" data-bs-target="#editModal">✏️ 修改账户</button></div>
+          <div class="col-6"><button class="btn btn-danger w-100" {% if not detail %}disabled{% endif %} onclick="delAccount()">🗑️ 删除账户</button></div>
+          <div class="col-6"><button class="btn w-100 text-white" style="background:#9C27B0" {% if not detail %}disabled{% endif %} data-bs-toggle="modal" data-bs-target="#pearlModal">💎 修改珍珠</button></div>
+          <div class="col-6"><button class="btn w-100 text-white" style="background:#00BCD4" {% if not detail %}disabled{% endif %} data-bs-toggle="modal" data-bs-target="#holdingModal">📦 修改持仓</button></div>
+          <div class="col-6"><button class="btn w-100 text-white" style="background:#E91E63" data-bs-toggle="modal" data-bs-target="#batchPearlModal">💰 全员加珍珠</button></div>
+          <div class="col-12"><button class="btn w-100 text-white" style="background:#00BCD4" data-bs-toggle="modal" data-bs-target="#batchHoldModal">📦 全员加持仓</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右：详情 -->
+  <div class="col-md-8">
+    {% if detail %}
+    <div class="card">
+      <div class="card-header">账户详情 · {{ detail.account_code }}</div>
+      <div class="card-body">
+        <div class="row mb-3">
+          <div class="col-6 col-md-4"><div class="stat-card" style="background:#2196F3"><div class="t">珍珠</div><div class="v">{{ '{:.0f}'.format(detail.pearls) }}</div></div></div>
+          <div class="col-6 col-md-4"><div class="stat-card" style="background:#4CAF50"><div class="t">持仓市值</div><div class="v">{{ '{:.0f}'.format(detail.total_value) }}</div></div></div>
+          <div class="col-6 col-md-4"><div class="stat-card" style="background:#FF9800"><div class="t">总资产</div><div class="v">{{ '{:.0f}'.format(detail.total_assets) }}</div></div></div>
+        </div>
+        <p class="mb-1">角色名：<b>{{ detail.username }}</b> ｜ 所属岛屿：<b>{{ detail.island }}</b> ｜ 持仓数量：<b>{{ detail.holding_count }}</b></p>
+        <table class="table table-sm table-bordered">
+          <thead class="table-light"><tr><th>股票</th><th>持股数</th><th>当前价格</th><th>市值</th></tr></thead>
+          <tbody>
+          {% for h in detail.holdings %}
+            <tr><td>{{ h.stock }}</td><td>{{ h.shares }}</td><td>{{ '{:.0f}'.format(h.price) }}</td><td>{{ '{:.0f}'.format(h.value) }}</td></tr>
+          {% else %}
+            <tr><td colspan="4" class="text-center text-muted">无持仓</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+      <div class="alert alert-secondary">请先在左侧选择一个账户</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- 新增 -->
+<div class="modal fade" id="addModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{{ url_for('account_add') }}">
+  <div class="modal-header"><h6 class="modal-title">➕ 新增账户</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <input class="form-control mb-2" name="account_code" placeholder="账户编码" required>
+    <input class="form-control mb-2" name="username" placeholder="角色名" required>
+    <input class="form-control mb-2" name="island" placeholder="所属岛屿" required>
+    <input type="number" class="form-control" name="pearls" placeholder="初始珍珠" value="0">
+  </div>
+  <div class="modal-footer"><button class="btn btn-success">确认添加</button></div>
+</form></div></div>
+
+<!-- 修改 -->
+<div class="modal fade" id="editModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{{ url_for('account_update') }}">
+  <input type="hidden" name="account_code" value="{{ detail.account_code if detail else '' }}">
+  <div class="modal-header"><h6 class="modal-title">✏️ 修改账户</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <input class="form-control mb-2" name="username" value="{{ detail.username if detail else '' }}" placeholder="角色名" required>
+    <input class="form-control mb-2" name="island" value="{{ detail.island if detail else '' }}" placeholder="所属岛屿" required>
+    <input type="number" class="form-control" name="pearls" value="{{ detail.pearls|int if detail else 0 }}" placeholder="珍珠">
+  </div>
+  <div class="modal-footer"><button class="btn btn-warning">保存</button></div>
+</form></div></div>
+
+<!-- 改珍珠 -->
+<div class="modal fade" id="pearlModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{{ url_for('account_pearls') }}">
+  <input type="hidden" name="account_code" value="{{ detail.account_code if detail else '' }}">
+  <div class="modal-header"><h6 class="modal-title">💎 修改珍珠（当前 {{ '{:.0f}'.format(detail.pearls) if detail else 0 }}）</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <select class="form-select mb-2" name="operation"><option>增加</option><option>减少</option></select>
+    <input type="number" class="form-control" name="amount" value="100" required>
+  </div>
+  <div class="modal-footer"><button class="btn btn-primary">确认</button></div>
+</form></div></div>
+
+<!-- 改持仓 -->
+<div class="modal fade" id="holdingModal" tabindex="-1"><div class="modal-dialog modal-lg"><form class="modal-content" method="post" action="{{ url_for('account_holdings') }}">
+  <input type="hidden" name="account_code" value="{{ detail.account_code if detail else '' }}">
+  <div class="modal-header"><h6 class="modal-title">📦 修改持仓（直接填写持股数，0 = 清空）</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <div class="row g-2">
+    {% for s in stocks %}
+      {% set cur = (detail.holdings|selectattr('stock_code','equalto',s.code)|map(attribute='shares')|first) if detail else 0 %}
+      <div class="col-6 col-md-4">
+        <label class="form-label small">{{ s.code }}. {{ s.name }}</label>
+        <input type="number" class="form-control" name="sh_{{ s.code }}" value="{{ cur if cur else 0 }}">
+      </div>
+    {% endfor %}
+    </div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-primary">保存持仓</button></div>
+</form></div></div>
+
+<!-- 全员加珍珠 -->
+<div class="modal fade" id="batchPearlModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{{ url_for('batch_pearls') }}">
+  <div class="modal-header"><h6 class="modal-title">💰 全员加珍珠</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><input type="number" class="form-control" name="amount" value="100" required><div class="small text-muted mt-2">所有账户将增加相同数量的珍珠</div></div>
+  <div class="modal-footer"><button class="btn btn-danger" onclick="return confirm('确认全员加珍珠？此操作不可撤销')">确认</button></div>
+</form></div></div>
+
+<!-- 全员加持仓 -->
+<div class="modal fade" id="batchHoldModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{{ url_for('batch_holdings') }}">
+  <div class="modal-header"><h6 class="modal-title">📦 全员加持仓</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <select class="form-select mb-2" name="stock_code">
+      {% for s in stocks %}<option value="{{ s.code }}">{{ s.code }}. {{ s.name }}</option>{% endfor %}
+    </select>
+    <input type="number" class="form-control" name="shares" value="1" required>
+  </div>
+  <div class="modal-footer"><button class="btn btn-danger" onclick="return confirm('确认全员加持仓？此操作不可撤销')">确认</button></div>
+</form></div></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function delAccount(){
+  const code = "{{ detail.account_code if detail else '' }}";
+  if(!code) return;
+  if(!confirm('确定删除账户 ' + code + ' 吗？持仓将一并清除，此操作不可撤销！')) return;
+  const f = document.createElement('form');
+  f.method='POST'; f.action="{{ url_for('account_delete') }}";
+  f.innerHTML = `<input type="hidden" name="account_code" value="${code}">`;
+  document.body.appendChild(f); f.submit();
+}
+</script>
+{% endblock %}

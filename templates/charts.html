@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}📉 图表{% endblock %}
+{% block body %}
+
+<div class="card mb-3">
+  <div class="card-header d-flex align-items-center gap-2">
+    <span>选择股票：</span>
+    <select class="form-select w-auto" id="stockSel" onchange="draw()">
+      {% for s in stocks %}<option value="{{ s.code }}">{{ s.code }}. {{ s.name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-sm btn-outline-secondary" onclick="draw()">🔄 刷新</button>
+  </div>
+  <div class="card-body"><div id="main" style="height:420px"></div></div>
+</div>
+
+<div class="card">
+  <div class="card-header">📊 所有股票趋势（近6天）</div>
+  <div class="card-body">
+    <div class="row g-3">
+      {% for d in all_data %}
+        <div class="col-6 col-md-3">
+          <div class="border rounded p-2">
+            <div class="small fw-bold mb-1">{{ d.code }}. {{ d.name }}</div>
+            <div id="c{{ d.code }}" style="height:200px"></div>
+          </div>
+        </div>
+      {% else %}
+        <div class="col-12 text-muted">暂无足够的股价数据（至少需要 2 个数据点）</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.5.1/echarts.min.js"></script>
+<script>
+const ALL = {{ all_data|tojson }};
+function baseOption(dates, prices){
+  const min = Math.min(...prices), max = Math.max(...prices);
+  const margin = max>min ? (max-min)*0.15 : 5;
+  return {
+    grid:{left:10,right:20,top:30,bottom:10,containLabel:true},
+    xAxis:{type:'category', data:dates.map(d=>d.slice(5)), boundaryGap:false},
+    yAxis:{type:'value', min:Math.floor(min-margin), max:Math.ceil(max+margin), axisLabel:{formatter:'{value}'}},
+    series:[{type:'line', data:prices, smooth:false, symbol:'circle', symbolSize:10,
+             label:{show:true, position:'top', fontWeight:'bold'}, lineStyle:{width:2, color:'#000'}, itemStyle:{color:'#fff', borderColor:'#000'}}],
+    tooltip:{trigger:'axis'}
+  };
+}
+async function draw(){
+  const code = document.getElementById('stockSel').value;
+  if(!code) return;
+  const d = await fetch(`/charts/data/${code}`).then(x=>x.json());
+  if(!echarts.getInstanceByDom(document.getElementById('main')))
+    echarts.init(document.getElementById('main'));
+  echarts.getInstanceByDom(document.getElementById('main')).setOption(baseOption(d.dates, d.prices), true);
+}
+ALL.forEach(d=>{
+  const el = document.getElementById('c'+d.code);
+  if(el) echarts.init(el).setOption(baseOption(d.dates, d.prices), true);
+});
+window.addEventListener('resize', ()=>{ echarts.getInstanceByDom(document.getElementById('main'))?.resize(); });
+draw();
+</script>
+{% endblock %}

@@ -1,0 +1,11 @@
+body { background:#f5f6f8; }
+.stat-card { color:#fff; border-radius:10px; padding:14px 18px; }
+.stat-card .t { font-size:12px; opacity:.85; }
+.stat-card .v { font-size:26px; font-weight:700; }
+.open-box { border:2px solid #FF6B00; border-radius:8px; background:#FFF8E1; padding:12px 16px; }
+.open-box .lbl { font-size:16px; font-weight:700; color:#E65100; }
+table.stock-table td, table.stock-table th { white-space:nowrap; font-size:14px; }
+.row-odd { background:#fff0f5; }
+.table-sm td, .table-sm th { font-size:13px; }
+.overview-wrap { background:#fff; padding:10px; }
+.logo-muted { color:#888; font-size:12px; }

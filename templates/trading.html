@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}💱 交易{% endblock %}
+{% block body %}
+
+<div class="open-box mb-3 d-flex align-items-center flex-wrap gap-2">
+  <span class="lbl me-auto">📌 当前开放: {{ open_display }}</span>
+  <form method="post" action="{{ url_for('open_random') }}">
+    <button class="btn btn-sm text-white" style="background:#FF6B00">🎲 随机开放股票</button>
+  </form>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header">📝 交易输入（手动添加）</div>
+  <div class="card-body">
+    <form class="row g-2 align-items-end" method="post" action="{{ url_for('trade_add') }}">
+      <div class="col-md-2"><label class="form-label">角色名</label><input class="form-control" name="role_name" required></div>
+      <div class="col-md-2"><label class="form-label">岛名</label><input class="form-control" name="island" required></div>
+      <div class="col-md-2"><label class="form-label">交易类型</label>
+        <select class="form-select" name="trade_type"><option>买进</option><option>卖出</option></select></div>
+      <div class="col-md-2"><label class="form-label">股票编号</label>
+        <select class="form-select" name="stock_code">
+          {% for s in stocks %}<option value="{{ s.code }}">{{ s.code }}. {{ s.name }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-2"><label class="form-label">数量（1-5）</label><input type="number" class="form-control" name="shares" value="1" min="1" max="5"></div>
+      <div class="col-md-2"><button class="btn btn-success w-100">➕ 添加交易</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>📋 待执行交易列表（{{ trades|length }}）</span>
+    <form method="post" action="{{ url_for('trade_clear') }}" onsubmit="return confirm('确定清空全部待执行交易？')">
+      <button class="btn btn-sm btn-outline-danger">🗑️ 清空列表</button>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead class="table-light"><tr><th>#</th><th>角色名</th><th>岛名</th><th>类型</th><th>股票编号</th><th>数量</th><th>日期</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for t in trades %}
+        <tr>
+          <td>{{ t.id }}</td><td>{{ t.role_name }}</td><td>{{ t.island }}</td>
+          <td>{{ t.trade_type }}</td>
+          <td>{{ t.stock_code }}{% if t.stock_code not in open_stocks %} <span class="badge bg-danger">未开放</span>{% endif %}</td>
+          <td>{{ t.shares }}</td><td>{{ t.trade_date }}</td>
+          <td><a class="btn btn-sm btn-outline-danger" href="{{ url_for('trade_remove', tid=t.id) }}">删除</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-3">暂无待执行交易</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="d-flex gap-2 mb-3">
+  <button class="btn btn-warning" onclick="doPreview()">👁️ 预览交易</button>
+  <button class="btn btn-danger" id="execBtn" disabled onclick="doExecute()">🚀 执行所有交易</button>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header">📥 导入每日交易（Excel）</div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('trade_import') }}" enctype="multipart/form-data" class="d-flex gap-2">
+      <input type="file" name="file" class="form-control" accept=".xlsx,.xls" required>
+      <button class="btn btn-primary text-nowrap">导入</button>
+    </form>
+    <div class="small text-muted mt-2">读取 sheet「每日交易（输入表）」，列：角色名 / 岛名 / 交易形式 / 交易编号 / 交易数量 / 账户编码 / 提交时间。导入将替换当前列表。</div>
+  </div>
+</div>
+
+<div class="card" id="resultCard" style="display:none">
+  <div class="card-header">预览 / 执行结果</div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0" id="resultTable"></table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function render(rows){
+  let h = '<thead class="table-light"><tr><th>角色</th><th>岛名</th><th>类型</th><th>股票</th><th>数量</th><th>单价</th><th>合计</th><th>余珍珠</th><th>结果</th></tr></thead><tbody>';
+  rows.forEach(r=>{
+    const cls = r.status==='success' ? 'table-success' : (r.status==='error' ? 'table-danger' : '');
+    h += `<tr class="${cls}"><td>${r.role||''}</td><td>${r.island||''}</td><td>${r.type||''}</td><td>${r.stock_name||r.stock_code||''}</td><td>${r.shares||''}</td><td>${r.price?Math.round(r.price):''}</td><td>${r.total?Math.round(r.total):''}</td><td>${r.pearls_after?Math.round(r.pearls_after):''}</td><td>${r.message||''}</td></tr>`;
+  });
+  h += '</tbody>';
+  document.getElementById('resultTable').innerHTML = h;
+  document.getElementById('resultCard').style.display = 'block';
+}
+async function doPreview(){
+  const rows = await fetch("{{ url_for('trade_preview') }}").then(x=>x.json());
+  render(rows);
+  document.getElementById('execBtn').disabled = !(rows.length && rows.some(r=>r.status==='success'));
+}
+async function doExecute(){
+  if(!confirm('确认执行交易？执行前会自动创建数据快照，可在「💾 数据」中恢复。')) return;
+  const res = await fetch("{{ url_for('trade_execute') }}", {method:'POST'}).then(x=>x.json());
+  alert(`完成：成功 ${res.ok} 笔，失败 ${res.err} 笔`);
+  location.reload();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}💎 珍珠兑换{% endblock %}
+{% block body %}
+
+<div class="alert alert-info py-2">💡 导入兑换数据后按角色名和岛名匹配账户，<b>1 贝壳 = 10 珍珠</b>；未匹配且投入贝壳 &gt; 0 的将自动开户</div>
+
+<div class="card mb-3">
+  <div class="card-header">📥 导入兑换数据</div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('exchange_import') }}" enctype="multipart/form-data" class="d-flex gap-2">
+      <input type="file" name="file" class="form-control" accept=".xlsx,.xls" required>
+      <button class="btn btn-success text-nowrap">导入</button>
+    </form>
+    <div class="small text-muted mt-2">读取 sheet「打卡明细」，列：角色名 / 岛名 / 提交时间 / 投入贝壳数量（若非此项填0）/ 提取贝壳数量（若非此项填0）</div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>📋 兑换数据预览（{{ items|length }}）</span>
+    <form method="post" action="{{ url_for('exchange_clear') }}" onsubmit="return confirm('确定清空兑换列表？')">
+      <button class="btn btn-sm btn-outline-danger">🗑️ 清空列表</button>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead class="table-light"><tr><th>#</th><th>角色名</th><th>岛名</th><th>投入贝壳</th><th>提取贝壳</th><th>匹配状态</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for it in items %}
+        <tr>
+          <td>{{ loop.index }}</td><td>{{ it.role_name }}</td><td>{{ it.island }}</td>
+          <td>{{ it.invest }}</td><td>{{ it.withdraw }}</td>
+          <td class="{% if it.matched %}table-success{% elif it.invest>0 %}table-warning{% else %}table-danger{% endif %}">{{ it.status }}</td>
+          <td><a class="btn btn-sm btn-outline-danger" href="{{ url_for('exchange_remove', iid=it.id) }}">删除</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-3">暂无兑换记录</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="d-flex gap-2 mb-3">
+  <button class="btn btn-warning" onclick="doPreview()">👁️ 预览兑换</button>
+  <button class="btn btn-success" onclick="doExecute()">✅ 执行兑换</button>
+</div>
+
+<div class="card" id="resultCard" style="display:none">
+  <div class="card-header">预览结果</div>
+  <div class="table-responsive"><table class="table table-sm mb-0" id="resultTable"></table></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function doPreview(){
+  const rows = await fetch("{{ url_for('exchange_preview') }}").then(x=>x.json());
+  let h = '<thead class="table-light"><tr><th>角色</th><th>岛名</th><th>账户</th><th>投贝壳</th><th>提贝壳</th><th>珍珠变动</th><th>变动前</th><th>变动后</th><th>结果</th></tr></thead><tbody>';
+  rows.forEach(r=>{
+    const cls = r.status==='success' ? 'table-success' : 'table-danger';
+    h += `<tr class="${cls}"><td>${r.role_name}</td><td>${r.island}</td><td>${r.account_code||''}${r.will_create?' (新开户)':''}</td><td>${r.invest_shells}</td><td>${r.withdraw_shells}</td><td>${r.invest_pearls-r.withdraw_pearls}</td><td>${Math.round(r.pearls_before)}</td><td>${Math.round(r.pearls_after)}</td><td>${r.message}</td></tr>`;
+  });
+  h += '</tbody>';
+  document.getElementById('resultTable').innerHTML = h;
+  document.getElementById('resultCard').style.display = 'block';
+}
+async function doExecute(){
+  if(!confirm('确认执行珍珠兑换？执行前会自动创建数据快照。')) return;
+  const res = await fetch("{{ url_for('exchange_execute') }}", {method:'POST'}).then(x=>x.json());
+  alert(`完成：成功 ${res.ok} 条，失败 ${res.err} 条，新开户 ${res.created} 个\n总充值 ${res.invest} 珍珠，总扣除 ${res.withdraw} 珍珠`);
+  location.reload();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}夏日股票交易系统{% endblock %}</title>
+<link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+<link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+</head>
+<body>
+{% if session.get('logged_in') %}
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="{{ url_for('dashboard') }}">🏝️ 夏日股票交易系统</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}">📊 仪表盘</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('stocks') }}">📈 股票管理</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('accounts') }}">👤 账户管理</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('trading') }}">💱 交易</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('charts') }}">📉 图表</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('exchange') }}">💎 珍珠兑换</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('logs') }}">📋 日志</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('data_page') }}">💾 数据</a></li>
+      </ul>
+      <a class="btn btn-sm btn-outline-light" href="{{ url_for('logout') }}">退出</a>
+    </div>
+  </div>
+</nav>
+{% endif %}
+<div class="container-fluid py-3">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% if msgs %}
+      {% for cat, m in msgs %}
+        <div class="alert alert-{{ 'danger' if cat=='error' else 'success' }} py-2">{{ m }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</div>
+<script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

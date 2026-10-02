@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}登录 · 夏日股票交易系统{% endblock %}
+{% block body %}
+<div class="row justify-content-center" style="margin-top:8vh">
+  <div class="col-md-4">
+    <div class="card shadow">
+      <div class="card-body">
+        <h4 class="card-title text-center mb-4">🏝️ 夏日股票交易系统</h4>
+        {% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
+        <form method="post">
+          <div class="mb-3">
+            <label class="form-label">管理员口令</label>
+            <input type="password" name="password" class="form-control" autofocus>
+          </div>
+          <button class="btn btn-primary w-100">进入</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
